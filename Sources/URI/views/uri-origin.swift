@@ -114,6 +114,30 @@ public extension URI {
             self.port = port == scheme.defaultPort ? nil : port
         }
 
+        /// An `https` origin from a host value; cannot fail.
+        public static func https(
+            host: Host,
+            port: Port? = nil
+        ) -> Self {
+            .init(
+                checkedScheme: .https,
+                host: host,
+                port: port
+            )
+        }
+
+        /// An `http` origin from a host value; cannot fail.
+        public static func http(
+            host: Host,
+            port: Port? = nil
+        ) -> Self {
+            .init(
+                checkedScheme: .http,
+                host: host,
+                port: port
+            )
+        }
+
         public static func http(
             _ host: String,
             port: Int? = nil
@@ -152,21 +176,28 @@ public extension URI {
             )
         }
 
-        /// A URI on this origin.
+        /// A URI on this origin. A relative path is read from the root
+        /// (`a/b` gives `/a/b`), the only reading a path on an origin has.
         public func uri(
             path: Path,
             query: Query? = nil,
             fragment: Fragment? = nil
-        ) throws(URIError) -> URI {
-            try URI(
-                scheme: scheme,
-                authority: Authority(
-                    host: host,
-                    port: port
-                ),
-                path: path,
-                query: query,
-                fragment: fragment
+        ) -> URI {
+            let rooted = path.isEmpty || path.isAbsolute
+                ? path
+                : Path(unchecked: "/" + path.raw)
+
+            return URI(
+                unchecked: URIParts(
+                    scheme: scheme,
+                    authority: Authority(
+                        host: host,
+                        port: port
+                    ),
+                    path: rooted,
+                    query: query,
+                    fragment: fragment
+                )
             )
         }
 

@@ -99,8 +99,23 @@ extension URITestSuite {
             Step("builds URIs on the origin") {
                 let origin = try URI.Origin("https://a.b")
 
-                try Expect.equal(try origin.uri(path: URI.Path("/x")).raw, "https://a.b/x", "with path")
+                try Expect.equal(origin.uri(path: try URI.Path("/x")).raw, "https://a.b/x", "with path")
+                try Expect.equal(origin.uri(path: try URI.Path("x/y")).raw, "https://a.b/x/y", "relative path is rooted")
+                try Expect.equal(origin.uri(path: .empty).raw, "https://a.b", "empty path")
                 try Expect.equal(origin.uri.raw, "https://a.b", "bare")
+                try Expect.equal(URI.Origin.https(host: .name("Docs.Example.nl")).raw, "https://docs.example.nl", "from a host value")
+            }
+
+            Step("path-only references stay unambiguous") {
+                try Expect.equal(URI.Reference.path(try URI.Path("/a/b"), query: try URI.Query("v=1")).raw, "/a/b?v=1", "absolute")
+                try Expect.equal(URI.Reference.path(try URI.Path("a:b/c")).raw, "./a:b/c", "colon in first segment")
+                try Expect.equal(URI.Reference.path(try URI.Path("//x")).raw, "/.//x", "double slash")
+
+                for path in ["/a/b", "a:b/c", "//x", "", "a"] {
+                    let reference = URI.Reference.path(try URI.Path(path))
+
+                    try Expect.equal(try URI.Reference(reference.raw), reference, "'\(path)' parses back")
+                }
             }
         }
     }
